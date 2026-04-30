@@ -700,6 +700,18 @@ describe('Conversion Tests', () => {
       expect(md('<pre><code>test\n    foo\nbar</code></pre>')).toBe('\n\n```\ntest\n    foo\nbar\n```\n\n');
     });
 
+    test('pre preserves entity-encoded angle-bracket placeholders', () => {
+      expect(md('<pre>edit &lt;policyid&gt;\n    set name &lt;string&gt;</pre>')).toBe(
+        '\n\n```\nedit <policyid>\n    set name <string>\n```\n\n'
+      );
+    });
+
+    test('pre preserves entity-encoded angle brackets nested in inline tags', () => {
+      expect(md('<pre>before<span>edit &lt;policyid&gt;</span>after</pre>')).toBe(
+        '\n\n```\nbeforeedit <policyid>after\n```\n\n'
+      );
+    });
+
     test('pre with asterisks and underscores', () => {
       expect(md('<pre>*this_should_not_escape*</pre>')).toBe('\n\n```\n*this_should_not_escape*\n```\n\n');
     });

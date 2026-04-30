@@ -31,6 +31,13 @@ const rePreRstrip1 = /\n *$/;
 const rePreLstrip = /^[ \n]*\n/;
 const rePreRstrip = /[ \n]*$/;
 
+// HTML tag names recognised when post-stripping markup left in <pre> joined text.
+// Limited to standard HTML elements so source-encoded identifiers like `<policyid>`
+// or `<string>` survive verbatim.
+const HTML_TAG_NAMES =
+  'a|abbr|address|area|article|aside|audio|b|base|bdi|bdo|blockquote|body|br|button|canvas|caption|cite|code|col|colgroup|data|datalist|dd|del|details|dfn|dialog|div|dl|dt|em|embed|fieldset|figcaption|figure|footer|form|h[1-6]|head|header|hgroup|hr|html|i|iframe|img|input|ins|kbd|label|legend|li|link|main|map|mark|menu|meta|meter|nav|noscript|object|ol|optgroup|option|output|p|param|picture|pre|progress|q|rp|rt|ruby|s|samp|script|search|section|select|slot|small|source|span|strong|style|sub|summary|sup|svg|table|tbody|td|template|textarea|tfoot|th|thead|time|title|tr|track|u|ul|var|video|wbr';
+const reHtmlTagInPre = new RegExp(`<\\/?(?:${HTML_TAG_NAMES})\\b[^>]*>`, 'gi');
+
 // Type guards for htmlparser2 nodes
 function isElement(node: Node): node is Element {
   return node.type === 'tag';
@@ -370,11 +377,12 @@ export class MarkdownConverter {
 
     let text = processedChildStrings.join('');
 
-    // For <pre> tags, if the content contains HTML tags (like <code>), we need to strip the HTML tags
-    // This handles cases like <pre><code>test</code></pre> where htmlparser2 treats the content as text
+    // For <pre> tags, strip residual HTML tags from joined child text. This handles edge cases where
+    // inline-element conversion has left markup behind. Match only known HTML tag names so unknown
+    // identifiers from entity-encoded source — e.g. CLI placeholders like `<policyid>`,
+    // `<string>`, `<interface(s)>` — are preserved as text.
     if (tagName === 'pre' && text.includes('<') && text.includes('>')) {
-      // Remove HTML tags but preserve the content
-      text = text.replace(/<[^>]*>/g, '');
+      text = text.replace(reHtmlTagInPre, '');
     }
 
     const convertFn = this.getConvFnCached(tagName);
